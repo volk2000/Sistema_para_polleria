@@ -1,0 +1,75 @@
+<div class="page-container">
+  <div class="flex-between mb-24">
+    <h1 class="page-title" style="margin-bottom:0"><span class="icon">📈</span> Merma / Desperdicio</h1>
+    <button class="btn btn-primary" (click)="abrirModal()">➕ Registrar Merma</button>
+  </div>
+
+  <div class="kpi-grid" style="grid-template-columns: repeat(3,1fr);">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:var(--danger-bg);color:var(--danger);">📈</div>
+      <div class="kpi-info"><div class="kpi-value">{{ mermas.length }}</div><div class="kpi-label">Total Mermas</div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:var(--warning-bg);color:var(--warning);">💸</div>
+      <div class="kpi-info"><div class="kpi-value">S/ {{ totalPerdido.toFixed(2) }}</div><div class="kpi-label">Pérdida Estimada</div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:var(--info-bg);color:var(--info);">📊</div>
+      <div class="kpi-info"><div class="kpi-value">{{ mermas.length > 0 ? (totalPerdido / mermas.length).toFixed(2) : '0.00' }}</div><div class="kpi-label">Promedio/Merma</div></div>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Fecha</th><th>Ítem</th><th>Cantidad</th><th>Motivo</th><th>Pérdida Est.</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let m of mermas">
+          <td>{{ m.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td><strong>{{ m.productoNombre || m.insumoNombre }}</strong></td>
+          <td>{{ m.cantidad }}</td>
+          <td><span class="badge badge-warning">{{ getMotivoLabel(m.motivo) }}</span></td>
+          <td class="text-danger">S/ {{ m.costoEstimado.toFixed(2) }}</td>
+        </tr>
+        <tr *ngIf="mermas.length === 0"><td colspan="5" class="empty-state">No hay mermas registradas</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" *ngIf="showModal" (click)="showModal = false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>📈 Registrar Merma</h2><button class="close-btn" (click)="showModal = false">✕</button></div>
+    <div class="form-group"><label>Tipo de Ítem</label>
+      <select class="form-control" [(ngModel)]="tipoSeleccionado" (change)="onTipoOCategoriaChange()">
+        <option value="producto">Producto Final</option>
+        <option value="insumo">Insumo Base / Almacén</option>
+      </select>
+    </div>
+    
+    <div class="form-group" *ngIf="tipoSeleccionado === 'producto'"><label>Categoría</label>
+      <select class="form-control" [(ngModel)]="categoriaSeleccionadaId" (change)="onTipoOCategoriaChange()">
+        <option *ngFor="let cat of categorias" [value]="cat.id">{{ cat.nombre }}</option>
+      </select>
+    </div>
+
+    <div class="form-group"><label>Ítem a registrar</label>
+      <select class="form-control" [(ngModel)]="form.itemId" *ngIf="itemsFiltrados.length > 0">
+        <option *ngFor="let item of itemsFiltrados" [ngValue]="item.id">{{ item.nombre }}</option>
+      </select>
+      <div class="text-muted" *ngIf="itemsFiltrados.length === 0" style="font-size: 0.85rem; padding: 8px 0;">No hay ítems disponibles.</div>
+    </div>
+    <div class="form-group"><label>Cantidad</label><input type="number" class="form-control" [(ngModel)]="form.cantidad" min="1" /></div>
+    <div class="form-group"><label>Motivo</label>
+      <select class="form-control" [(ngModel)]="form.motivo">
+        <option value="vencimiento">Vencimiento</option><option value="daño">Daño</option>
+        <option value="sobreproduccion">Sobreproducción</option><option value="otro">Otro</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="showModal = false">Cancelar</button>
+      <button class="btn btn-danger" (click)="registrarMerma()">📈 Registrar</button>
+    </div>
+  </div>
+</div>
+<div class="toast-container"><div *ngFor="let t of toasts" class="toast" [ngClass]="'toast-' + t.type">{{ t.message }}</div></div>

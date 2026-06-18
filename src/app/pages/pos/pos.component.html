@@ -1,0 +1,170 @@
+<div class="pos-layout">
+  <!-- LEFT: PRODUCT CATALOG -->
+  <div class="pos-catalog">
+    <div class="catalog-header">
+      <div class="search-bar" style="flex:1">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Buscar producto..." [(ngModel)]="busqueda" (input)="onBuscar()" />
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab" [class.active]="categoriaActiva === null" (click)="filtrarPorCategoria(null)">🏷️ Todos</button>
+      <button *ngFor="let cat of categorias" class="tab" [class.active]="categoriaActiva === cat.id" (click)="filtrarPorCategoria(cat.id!)">
+        {{ cat.icono }} {{ cat.nombre }}
+      </button>
+    </div>
+    <div class="products-grid">
+      <button *ngFor="let prod of productosFiltrados" class="product-card" (click)="agregarAlCarrito(prod)" [class.out-of-stock]="prod.stockActual <= 0" [disabled]="prod.stockActual <= 0">
+        <div class="product-image">
+          <img *ngIf="prod.imagen" [src]="prod.imagen" [alt]="prod.nombre" />
+          <div *ngIf="!prod.imagen" class="product-placeholder">{{ getCategoriaIcono(prod.categoriaId) }}</div>
+          <span class="product-stock-badge" *ngIf="prod.stockActual <= prod.stockMinimo" [class.danger]="prod.stockActual <= 0">
+            {{ prod.stockActual <= 0 ? 'Agotado' : prod.stockActual + ' uds' }}
+          </span>
+        </div>
+        <div class="product-info">
+          <span class="product-name">{{ prod.nombre }}</span>
+          <span class="product-price">{{ config?.moneda || 'S/' }} {{ prod.precioVenta.toFixed(2) }}</span>
+        </div>
+      </button>
+      <div *ngIf="productosFiltrados.length === 0" class="empty-state" style="grid-column: 1/-1">
+        <div class="empty-icon">🔍</div>
+        <h3>No se encontraron productos</h3>
+      </div>
+    </div>
+  </div>
+  <!-- RIGHT: CART -->
+  <div class="pos-cart">
+    <div class="cart-header"><h3>🛒 Carrito</h3>
+      <button class="btn btn-sm btn-outline" (click)="limpiarCarrito()" *ngIf="carrito.length > 0">🗑️ Limpiar</button>
+    </div>
+    <div class="cart-items">
+      <div *ngIf="carrito.length === 0" class="empty-state" style="padding: 30px 16px;">
+        <div class="empty-icon">🛒</div><h3>Carrito vacío</h3><p>Selecciona productos</p>
+      </div>
+      <div *ngFor="let item of carrito" class="cart-item">
+        <div class="cart-item-info">
+          <span class="cart-item-name">{{ item.nombre }}</span>
+          <span class="cart-item-price">{{ config?.moneda || 'S/' }} {{ item.precioUnitario.toFixed(2) }} c/u</span>
+        </div>
+        <div class="cart-item-actions">
+          <button class="qty-btn" (click)="cambiarCantidad(item, -1)">−</button>
+          <span class="qty-value">{{ item.cantidad }}</span>
+          <button class="qty-btn" (click)="cambiarCantidad(item, 1)">+</button>
+        </div>
+        <div class="cart-item-subtotal">{{ config?.moneda || 'S/' }} {{ item.subtotal.toFixed(2) }}</div>
+        <button class="remove-btn" (click)="eliminarDelCarrito(item)">✕</button>
+      </div>
+    </div>
+    <div class="cart-summary">
+      <div class="order-type-selection" style="margin-bottom: 12px;">
+        <div class="payment-methods" style="margin-bottom: 8px;">
+          <button class="payment-btn" [class.active]="tipoPedido === 'local'" (click)="tipoPedido = 'local'">🍽️ Local</button>
+          <button class="payment-btn" [class.active]="tipoPedido === 'llevar'" (click)="tipoPedido = 'llevar'">🛍️ Llevar</button>
+        </div>
+        <div class="form-group" *ngIf="tipoPedido === 'local'" style="margin-bottom: 0;">
+          <input type="text" class="form-control" [(ngModel)]="mesa" placeholder="Número de Mesa" />
+        </div>
+      </div>
+      <div class="summary-row"><span>Subtotal</span><span>{{ config?.moneda || 'S/' }} {{ subtotal.toFixed(2) }}</span></div>
+      <div class="summary-row" *ngIf="config?.igvActivo"><span>IGV ({{ config?.igvPorcentaje }}%)</span><span>{{ config?.moneda || 'S/' }} {{ igv.toFixed(2) }}</span></div>
+      <div class="summary-row total-row"><span>TOTAL</span><span>{{ config?.moneda || 'S/' }} {{ total.toFixed(2) }}</span></div>
+      <div style="display: flex; gap: 8px; margin-top: 12px;">
+        <button class="btn btn-warning btn-lg" style="flex: 1; padding: 12px;" (click)="enviarACocina()" [disabled]="carrito.length === 0">🍽️ Cocina</button>
+        <button class="btn btn-primary btn-lg" style="flex: 1; padding: 12px;" (click)="abrirCheckout()" [disabled]="carrito.length === 0">💳 Cobrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" *ngIf="showCheckout" (click)="cerrarCheckout()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>💳 Cobrar Venta</h2><button class="close-btn" (click)="cerrarCheckout()">✕</button></div>
+    <div class="checkout-total"><span class="total-label">Total a cobrar</span><span class="total-amount">{{ config?.moneda || 'S/' }} {{ total.toFixed(2) }}</span></div>
+    <div class="form-group">
+      <label>Método de pago</label>
+      <div class="payment-methods">
+        <button class="payment-btn" [class.active]="metodoPago === 'efectivo'" (click)="metodoPago = 'efectivo'">💵 Efectivo</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'yape'" (click)="metodoPago = 'yape'">📱 Yape</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'plin'" (click)="metodoPago = 'plin'">📲 Plin</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'tarjeta'" (click)="metodoPago = 'tarjeta'">💳 Tarjeta</button>
+      </div>
+    </div>
+    <div class="form-group" *ngIf="metodoPago === 'efectivo'">
+      <label>Monto recibido</label>
+      <input type="number" class="form-control" [(ngModel)]="montoPagado" [min]="total" step="0.50" />
+      <div class="vuelto-display" *ngIf="montoPagado >= total"><span>Vuelto:</span><strong>{{ config?.moneda || 'S/' }} {{ vuelto.toFixed(2) }}</strong></div>
+    </div>
+    <div class="form-group"><label>Cliente (opcional)</label><input type="text" class="form-control" [(ngModel)]="clienteNombre" placeholder="Nombre" /></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="cerrarCheckout()">Cancelar</button>
+      <button class="btn btn-success btn-lg" (click)="confirmarVenta()">✅ Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TICKET MODAL -->
+<div class="modal-overlay" *ngIf="showTicket" (click)="cerrarTicket()">
+  <div class="modal-content" (click)="$event.stopPropagation()" style="max-width: 380px;">
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-logo ticket-logo-default" *ngIf="!config?.logo">🍗</div>
+        <h2>{{ config?.nombreNegocio }}</h2>
+        <p>{{ config?.direccion }}</p><p>Tel: {{ config?.telefono }}</p>
+        <p *ngIf="config?.ruc">RUC: {{ config?.ruc }}</p>
+      </div>
+
+      <div class="ticket-info">
+        <p style="text-align: center; margin-bottom: 8px;">================================</p>
+        <p><strong>TICKET:</strong> {{ ultimaVenta?.numeroTicket }}</p>
+        <p><strong>FECHA:</strong> {{ ultimaVenta?.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p><strong>TIPO:</strong> {{ ultimaVenta?.tipoPedido === 'local' ? 'Para Local' : 'Para Llevar' }}</p>
+        <p *ngIf="ultimaVenta?.tipoPedido === 'local' && ultimaVenta?.mesa"><strong>MESA:</strong> {{ ultimaVenta?.mesa }}</p>
+        <p *ngIf="ultimaVenta?.clienteNombre"><strong>CLIENTE:</strong> {{ ultimaVenta?.clienteNombre }}</p>
+        <p style="text-align: center; margin-top: 8px;">================================</p>
+      </div>
+
+      <table class="ticket-items">
+        <thead>
+          <tr>
+            <th style="width: 15%; text-align: center;">CANT</th>
+            <th>DESCRIPCIÓN</th>
+            <th style="text-align: right;">IMPORTE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of ultimaVenta?.items">
+            <td style="text-align: center; vertical-align: top;">{{ item.cantidad }}</td>
+            <td style="vertical-align: top;">
+              {{ item.nombre }}<br>
+              <small *ngIf="item.cantidad > 1" style="color: #555; font-size: 0.8em;">{{ item.cantidad }} x {{ item.precioUnitario.toFixed(2) }}</small>
+            </td>
+            <td style="text-align: right; vertical-align: top;">{{ item.subtotal.toFixed(2) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ticket-divider"></div>
+      <div class="ticket-totals">
+        <div class="ticket-row"><span>Subtotal:</span><span>{{ config?.moneda }} {{ ultimaVenta?.subtotal?.toFixed(2) }}</span></div>
+        <div class="ticket-row" *ngIf="config?.igvActivo"><span>IGV:</span><span>{{ config?.moneda }} {{ ultimaVenta?.igv?.toFixed(2) }}</span></div>
+        <div class="ticket-row ticket-total"><span>TOTAL:</span><span>{{ config?.moneda }} {{ ultimaVenta?.total?.toFixed(2) }}</span></div>
+        <div class="ticket-row"><span>Pago ({{ ultimaVenta?.metodoPago }}):</span><span>{{ config?.moneda }} {{ ultimaVenta?.montoPagado?.toFixed(2) }}</span></div>
+        <div class="ticket-row" *ngIf="ultimaVenta?.vuelto"><span>Vuelto:</span><span>{{ config?.moneda }} {{ ultimaVenta?.vuelto?.toFixed(2) }}</span></div>
+      </div>
+      <div class="ticket-footer">
+        <p style="text-align: center; margin-bottom: 8px;">================================</p>
+        <p>{{ config?.mensajeTicket }}</p>
+      </div>
+    </div>
+    <div class="ticket-actions">
+      <button class="btn btn-outline" (click)="cerrarTicket()">Cerrar</button>
+      <button class="btn btn-primary" (click)="imprimirTicket()">🖨️ Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container">
+  <div *ngFor="let toast of toasts" class="toast" [ngClass]="'toast-' + toast.type">{{ toast.message }}</div>
+</div>

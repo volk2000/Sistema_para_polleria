@@ -1,0 +1,163 @@
+<div class="page-container">
+  <div class="page-title">
+    <span class="icon">🍳</span> Pedidos
+  </div>
+
+  <div class="kanban-board">
+    <!-- PENDIENTES -->
+    <div class="board-column">
+      <div class="column-header column-pendiente">
+        <h3>Pendientes</h3>
+        <span class="count">{{ pendientes.length }}</span>
+      </div>
+      <div class="column-content">
+        <div class="pedido-card" *ngFor="let p of pendientes; trackBy: trackByPedido" [class.delayed]="esPedidoRetrasado(p.tiempoInicio)">
+          <div class="pedido-header">
+            <span class="ticket-num">{{ p.numeroTicket }}</span>
+            <span class="timer" [class.danger-text]="esPedidoRetrasado(p.tiempoInicio)">⏱️ {{ getTiempoTranscurrido(p.tiempoInicio) }}</span>
+          </div>
+          <div class="pedido-info">
+            <div class="tipo-badge" [ngClass]="p.tipoPedido === 'local' ? 'badge-local' : 'badge-llevar'">
+              {{ p.tipoPedido === 'local' ? '🍽️ Local' : '🛍️ Llevar' }}
+              <strong *ngIf="p.tipoPedido === 'local'">- Mesa {{ p.mesa }}</strong>
+            </div>
+          </div>
+          <ul class="pedido-items">
+            <li *ngFor="let item of p.items">
+              <strong>{{ item.cantidad }}x</strong> {{ item.nombre }}
+            </li>
+          </ul>
+          <div class="pedido-actions">
+            <button class="btn btn-primary" style="flex: 1" (click)="cambiarEstadoCocina(p, 'preparando')">👨‍🍳 Preparar</button>
+            <button *ngIf="p.estado === 'pendiente'" class="btn btn-warning" (click)="abrirCobrar(p)">💰 Cobrar</button>
+          </div>
+          <div class="estado-pago" *ngIf="p.estado === 'pendiente'">⚠️ Pago pendiente</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREPARANDO -->
+    <div class="board-column">
+      <div class="column-header column-preparando">
+        <h3>Preparando</h3>
+        <span class="count">{{ preparando.length }}</span>
+      </div>
+      <div class="column-content">
+        <div class="pedido-card preparing" *ngFor="let p of preparando; trackBy: trackByPedido">
+          <div class="pedido-header">
+            <span class="ticket-num">{{ p.numeroTicket }}</span>
+            <span class="timer">⏱️ {{ getTiempoTranscurrido(p.tiempoInicio) }}</span>
+          </div>
+          <div class="pedido-info">
+            <div class="tipo-badge" [ngClass]="p.tipoPedido === 'local' ? 'badge-local' : 'badge-llevar'">
+              {{ p.tipoPedido === 'local' ? '🍽️ Local' : '🛍️ Llevar' }}
+              <strong *ngIf="p.tipoPedido === 'local'">- Mesa {{ p.mesa }}</strong>
+            </div>
+          </div>
+          <ul class="pedido-items">
+            <li *ngFor="let item of p.items">
+              <strong>{{ item.cantidad }}x</strong> {{ item.nombre }}
+            </li>
+          </ul>
+          <div class="pedido-actions">
+            <button class="btn btn-outline" (click)="cambiarEstadoCocina(p, 'pendiente')">⏪ Regresar</button>
+            <button class="btn btn-success" style="flex: 1" (click)="cambiarEstadoCocina(p, 'listo')">✅ Listo</button>
+          </div>
+          <div class="estado-pago" *ngIf="p.estado === 'pendiente'">⚠️ Pago pendiente</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LISTOS -->
+    <div class="board-column">
+      <div class="column-header column-listo">
+        <h3>Listos</h3>
+        <span class="count">{{ listos.length }}</span>
+      </div>
+      <div class="column-content">
+        <div class="pedido-card ready" *ngFor="let p of listos; trackBy: trackByPedido">
+          <div class="pedido-header">
+            <span class="ticket-num">{{ p.numeroTicket }}</span>
+            <span class="timer">⏱️ {{ getTiempoTranscurrido(p.tiempoInicio) }}</span>
+          </div>
+          <div class="pedido-info">
+            <div class="tipo-badge" [ngClass]="p.tipoPedido === 'local' ? 'badge-local' : 'badge-llevar'">
+              {{ p.tipoPedido === 'local' ? '🍽️ Local' : '🛍️ Llevar' }}
+              <strong *ngIf="p.tipoPedido === 'local'">- Mesa {{ p.mesa }}</strong>
+            </div>
+          </div>
+          <div class="pedido-actions mt-16">
+            <button class="btn btn-primary btn-lg w-100" style="width: 100%" (click)="cambiarEstadoCocina(p, 'entregado')">🚀 Entregar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COBROS PENDIENTES -->
+    <div class="board-column">
+      <div class="column-header column-cobros">
+        <h3>Por Cobrar</h3>
+        <span class="count">{{ cobrosPendientes.length }}</span>
+      </div>
+      <div class="column-content">
+        <div class="pedido-card billing" *ngFor="let p of cobrosPendientes; trackBy: trackByPedido">
+          <div class="pedido-header">
+            <span class="ticket-num">{{ p.numeroTicket }}</span>
+          </div>
+          <div class="pedido-info">
+            <div class="tipo-badge" [ngClass]="p.tipoPedido === 'local' ? 'badge-local' : 'badge-llevar'">
+              {{ p.tipoPedido === 'local' ? '🍽️ Local' : '🛍️ Llevar' }}
+              <strong *ngIf="p.tipoPedido === 'local'">- Mesa {{ p.mesa }}</strong>
+            </div>
+          </div>
+          <div class="pedido-actions mt-16" style="margin-top: 8px;">
+            <button class="btn btn-warning btn-lg w-100" style="width: 100%" (click)="abrirCobrar(p)">💰 Cobrar Pedido</button>
+          </div>
+          <div class="estado-pago mt-16" style="margin-top: 8px; margin-bottom: 0;">⚠️ Pago pendiente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL PARA COBRAR PEDIDOS PENDIENTES -->
+<div class="modal-overlay" *ngIf="showCheckout" (click)="cerrarCheckout()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>💳 Cobrar Pedido {{ pedidoACobrar?.numeroTicket }}</h2>
+      <button class="close-btn" (click)="cerrarCheckout()">✕</button>
+    </div>
+    <div class="checkout-total">
+      <span class="total-label">Total a cobrar</span>
+      <span class="total-amount">{{ config?.moneda || 'S/' }} {{ pedidoACobrar?.total?.toFixed(2) }}</span>
+    </div>
+    <div class="form-group">
+      <label>Método de pago</label>
+      <div class="payment-methods">
+        <button class="payment-btn" [class.active]="metodoPago === 'efectivo'" (click)="metodoPago = 'efectivo'">💵 Efectivo</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'yape'" (click)="metodoPago = 'yape'">📱 Yape</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'plin'" (click)="metodoPago = 'plin'">📲 Plin</button>
+        <button class="payment-btn" [class.active]="metodoPago === 'tarjeta'" (click)="metodoPago = 'tarjeta'">💳 Tarjeta</button>
+      </div>
+    </div>
+    <div class="form-group" *ngIf="metodoPago === 'efectivo'">
+      <label>Monto recibido</label>
+      <input type="number" class="form-control" [(ngModel)]="montoPagado" [min]="pedidoACobrar?.total || 0" step="0.50" />
+      <div class="vuelto-display" *ngIf="montoPagado >= (pedidoACobrar?.total || 0)">
+        <span>Vuelto:</span>
+        <strong>{{ config?.moneda || 'S/' }} {{ vuelto.toFixed(2) }}</strong>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="cerrarCheckout()">Cancelar</button>
+      <button class="btn btn-success btn-lg" (click)="confirmarCobro()">✅ Confirmar Cobro</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container">
+  <div *ngFor="let toast of toasts" class="toast" [ngClass]="'toast-' + toast.type">
+    {{ toast.message }}
+  </div>
+</div>

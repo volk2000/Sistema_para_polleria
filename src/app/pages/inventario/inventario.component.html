@@ -1,0 +1,88 @@
+<div class="page-container">
+  <div class="flex-between mb-24">
+    <h1 class="page-title" style="margin-bottom:0"><span class="icon">📦</span> Inventario</h1>
+    <button class="btn btn-primary" (click)="abrirEntrada()">➕ Registrar Entrada</button>
+  </div>
+
+  <div class="tabs mb-16">
+    <button class="tab" [class.active]="vista === 'stock'" (click)="vista = 'stock'">📊 Stock Actual</button>
+    <button class="tab" [class.active]="vista === 'movimientos'" (click)="vista = 'movimientos'">📋 Movimientos</button>
+  </div>
+
+  <!-- STOCK TABLE -->
+  <div class="table-container" *ngIf="vista === 'stock'">
+    <table>
+      <thead>
+        <tr><th>Ítem</th><th>Tipo</th><th>Unidad</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of itemsInventario">
+          <td><strong>{{ item.nombre }}</strong></td>
+          <td><span class="badge badge-info">{{ item.tipo | titlecase }}</span></td>
+          <td>{{ item.unidadMedida }}</td>
+          <td>{{ item.stockActual }}</td>
+          <td>{{ item.stockMinimo }}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-success': getEstadoStock(item) === 'ok',
+              'badge-warning': getEstadoStock(item) === 'bajo',
+              'badge-danger': getEstadoStock(item) === 'agotado'
+            }">
+              {{ getEstadoStock(item) === 'ok' ? '✅ OK' : getEstadoStock(item) === 'bajo' ? '⚠️ Bajo' : '❌ Agotado' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- MOVEMENTS TABLE -->
+  <div class="table-container" *ngIf="vista === 'movimientos'">
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Ítem</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let mov of movimientos">
+          <td>{{ mov.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ mov.insumoNombre || mov.productoNombre }}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-success': mov.tipo === 'entrada',
+              'badge-danger': mov.tipo === 'salida' || mov.tipo === 'merma',
+              'badge-info': mov.tipo === 'ajuste'
+            }">{{ mov.tipo | titlecase }}</span>
+          </td>
+          <td [class.text-success]="mov.cantidad > 0" [class.text-danger]="mov.cantidad < 0">
+            {{ mov.cantidad > 0 ? '+' : '' }}{{ mov.cantidad }}
+          </td>
+          <td>{{ mov.motivo }}</td>
+        </tr>
+        <tr *ngIf="movimientos.length === 0"><td colspan="5" class="empty-state">Sin movimientos registrados</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ENTRADA MODAL -->
+<div class="modal-overlay" *ngIf="showEntradaModal" (click)="showEntradaModal = false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>➕ Registrar Entrada</h2><button class="close-btn" (click)="showEntradaModal = false">✕</button></div>
+    <div class="form-group">
+      <label>Ítem</label>
+      <select class="form-control" [(ngModel)]="entradaItemId">
+        <option *ngFor="let p of itemsInventario" [value]="p.tipo + '-' + p.id">
+          [{{ p.tipo | titlecase }}] {{ p.nombre }} (Stock: {{ p.stockActual }} {{ p.unidadMedida }})
+        </option>
+      </select>
+    </div>
+    <div class="form-group"><label>Cantidad</label><input type="number" class="form-control" [(ngModel)]="entradaCantidad" min="1" /></div>
+    <div class="form-group"><label>Motivo</label><input type="text" class="form-control" [(ngModel)]="entradaMotivo" /></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="showEntradaModal = false">Cancelar</button>
+      <button class="btn btn-success" (click)="confirmarEntrada()">✅ Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container"><div *ngFor="let t of toasts" class="toast" [ngClass]="'toast-' + t.type">{{ t.message }}</div></div>

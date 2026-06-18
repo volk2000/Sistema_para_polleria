@@ -1,0 +1,7 @@
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.chart-box { min-height: 350px; }
+.chart-wrap { height: 280px; position: relative; }

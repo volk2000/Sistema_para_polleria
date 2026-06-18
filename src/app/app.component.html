@@ -1,0 +1,61 @@
+<div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo" *ngIf="config?.logo; else defaultLogo">
+        <img [src]="config!.logo" alt="Logo" />
+      </div>
+      <ng-template #defaultLogo>
+        <div class="brand-logo default-logo">
+          <span>🍗</span>
+        </div>
+      </ng-template>
+      <div class="brand-info" *ngIf="!sidebarCollapsed">
+        <h1>{{ config?.nombreNegocio || 'Mi Pollería' }}</h1>
+        <p>Sistema POS</p>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a
+        *ngFor="let item of navItems"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        class="nav-item"
+        [title]="item.label"
+      >
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-label" *ngIf="!sidebarCollapsed">{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer" *ngIf="!sidebarCollapsed">
+      <p>v1.0.0</p>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-area">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <button class="toggle-btn" (click)="toggleSidebar()">
+          <span *ngIf="!sidebarCollapsed">☰</span>
+          <span *ngIf="sidebarCollapsed">☰</span>
+        </button>
+        <h2 class="page-heading">{{ getPageTitle() }}</h2>
+      </div>
+      <div class="header-right">
+        <div class="clock">
+          <span class="clock-icon">🕐</span>
+          <span class="clock-time">{{ currentTime }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ROUTER OUTLET -->
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,9 @@
+.vuelto-display {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.1rem;
+  strong { font-size: 1.3rem; }
+}

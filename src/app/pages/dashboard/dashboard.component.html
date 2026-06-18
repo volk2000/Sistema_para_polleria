@@ -1,0 +1,118 @@
+<div class="page-container">
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: rgba(230, 81, 0, 0.12); color: var(--primary);">🛒</div>
+      <div class="kpi-info">
+        <div class="kpi-value">{{ resumen.ventasHoy || 0 }}</div>
+        <div class="kpi-label">Ventas Hoy</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: rgba(67, 160, 71, 0.12); color: var(--success);">💵</div>
+      <div class="kpi-info">
+        <div class="kpi-value">S/ {{ (resumen.ingresoHoy || 0).toFixed(2) }}</div>
+        <div class="kpi-label">Ingresos Hoy</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: rgba(30, 136, 229, 0.12); color: var(--info);">📋</div>
+      <div class="kpi-info">
+        <div class="kpi-value">S/ {{ (resumen.ticketPromedio || 0).toFixed(2) }}</div>
+        <div class="kpi-label">Ticket Promedio</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: rgba(253, 216, 53, 0.2); color: var(--secondary-dark);">⭐</div>
+      <div class="kpi-info">
+        <div class="kpi-value">S/ {{ (resumen.ingresoSemana || 0).toFixed(2) }}</div>
+        <div class="kpi-label">Ingresos Semana</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW -->
+  <div class="charts-row">
+    <div class="chart-card card">
+      <div class="card-header">
+        <h3>📊 Ventas Últimos 7 Días</h3>
+      </div>
+      <div class="chart-wrapper">
+        <canvas #ventasChart></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card card chart-small">
+      <div class="card-header">
+        <h3>🏆 Productos Más Vendidos</h3>
+      </div>
+      <div class="chart-wrapper">
+        <canvas #topChart></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+    <!-- QUICK ACTIONS -->
+    <div class="card quick-actions">
+      <div class="card-header">
+        <h3>⚡ Accesos Rápidos</h3>
+      </div>
+      <div class="actions-grid">
+        <a routerLink="/pos" class="quick-action-btn pos">
+          <span class="qa-icon">🛒</span>
+          <span class="qa-label">Nueva Venta</span>
+        </a>
+        <a routerLink="/inventario" class="quick-action-btn inventario">
+          <span class="qa-icon">📦</span>
+          <span class="qa-label">Inventario</span>
+        </a>
+        <a routerLink="/caja" class="quick-action-btn caja">
+          <span class="qa-icon">💰</span>
+          <span class="qa-label">Caja</span>
+        </a>
+        <a routerLink="/estadisticas" class="quick-action-btn stats">
+          <span class="qa-icon">📊</span>
+          <span class="qa-label">Reportes</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- STOCK ALERTS -->
+    <div class="card alerts-card">
+      <div class="card-header">
+        <h3>⚠️ Alertas de Stock</h3>
+        <span class="badge badge-warning" *ngIf="productosBajos.length > 0">
+          {{ productosBajos.length }} productos
+        </span>
+      </div>
+
+      <div *ngIf="productosBajos.length === 0" class="empty-state" style="padding: 20px;">
+        <p>✅ Todo el stock está en orden</p>
+      </div>
+
+      <div class="alert-list" *ngIf="productosBajos.length > 0">
+        <div class="alert-item" *ngFor="let prod of productosBajos">
+          <div class="alert-product">
+            <span class="alert-name">{{ prod.nombre }}</span>
+            <span class="alert-stock">
+              Stock: <strong [class.danger]="prod.stockActual === 0"
+                            [class.warning]="prod.stockActual > 0">
+                {{ prod.stockActual }}
+              </strong>
+              / {{ prod.stockMinimo }} mín
+            </span>
+          </div>
+          <span class="badge" [class.badge-danger]="prod.stockActual === 0"
+                [class.badge-warning]="prod.stockActual > 0">
+            {{ prod.stockActual === 0 ? 'Agotado' : 'Bajo' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

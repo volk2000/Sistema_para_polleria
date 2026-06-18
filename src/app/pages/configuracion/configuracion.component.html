@@ -1,0 +1,71 @@
+<div class="page-container">
+  <h1 class="page-title"><span class="icon">⚙️</span> Configuración</h1>
+
+  <div class="config-grid">
+    <!-- DATOS DEL NEGOCIO -->
+    <div class="card config-section">
+      <div class="card-header"><h3>🏪 Datos del Negocio</h3></div>
+      <div class="form-group">
+        <label>Nombre del Negocio</label>
+        <input type="text" class="form-control" [(ngModel)]="config.nombreNegocio" placeholder="Nombre de Pollería" />
+      </div>
+      <div class="form-group">
+        <label>Logo</label>
+        <input type="file" accept="image/*" (change)="onLogoChange($event)" class="form-control" />
+        <div *ngIf="config.logo" class="logo-preview">
+          <img [src]="config.logo" alt="Logo" />
+          <button class="btn btn-sm btn-danger" (click)="quitarLogo()">Quitar</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Dirección</label>
+        <input type="text" class="form-control" [(ngModel)]="config.direccion" placeholder="Av. Principal 123" />
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Teléfono</label><input type="text" class="form-control" [(ngModel)]="config.telefono" /></div>
+        <div class="form-group"><label>RUC</label><input type="text" class="form-control" [(ngModel)]="config.ruc" /></div>
+      </div>
+    </div>
+
+    <!-- VENTAS -->
+    <div class="card config-section">
+      <div class="card-header"><h3>💰 Ventas y Facturación</h3></div>
+      <div class="form-group">
+        <label>Símbolo de Moneda</label>
+        <input type="text" class="form-control" [(ngModel)]="config.moneda" style="max-width:100px" />
+      </div>
+      <div class="form-group toggle-group">
+        <label>IGV Activo</label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="config.igvActivo" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="form-group" *ngIf="config.igvActivo">
+        <label>Porcentaje IGV (%)</label>
+        <input type="number" class="form-control" [(ngModel)]="config.igvPorcentaje" min="0" max="100" style="max-width:120px" />
+      </div>
+      <div class="form-group">
+        <label>Mensaje del Ticket</label>
+        <textarea class="form-control" [(ngModel)]="config.mensajeTicket" rows="3" placeholder="¡Gracias por su preferencia!"></textarea>
+      </div>
+    </div>
+
+    <!-- INVENTARIO -->
+    <div class="card config-section">
+      <div class="card-header"><h3>📦 Inventario</h3></div>
+      <div class="form-group">
+        <label>Stock Mínimo por Defecto</label>
+        <input type="number" class="form-control" [(ngModel)]="config.stockMinimoPorDefecto" min="0" style="max-width:120px" />
+      </div>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <button class="btn btn-primary btn-lg" (click)="guardar()" [disabled]="guardando">
+      {{ guardando ? '⏳ Guardando...' : '💾 Guardar Configuración' }}
+    </button>
+  </div>
+</div>
+
+<div class="toast-container"><div *ngFor="let t of toasts" class="toast" [ngClass]="'toast-' + t.type">{{ t.message }}</div></div>

@@ -1,0 +1,105 @@
+<div class="page-container">
+  <div class="flex-between mb-24">
+    <h1 class="page-title" style="margin-bottom:0"><span class="icon">🍗</span> Productos</h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline" (click)="vistaCards = !vistaCards">{{ vistaCards ? '📋 Lista' : '🗂️ Tarjetas' }}</button>
+      <button class="btn btn-outline" (click)="showCategoriaModal = true">🏷️ Categorías</button>
+      <button class="btn btn-primary" (click)="abrirNuevo()">➕ Nuevo Producto</button>
+    </div>
+  </div>
+
+  <div class="search-bar mb-16" style="max-width:400px">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Buscar producto..." [(ngModel)]="busqueda" (input)="buscar()" />
+  </div>
+
+  <!-- CARDS VIEW -->
+  <div class="productos-grid" *ngIf="vistaCards">
+    <div *ngFor="let p of filtrados" class="producto-card card">
+      <div class="prod-image">
+        <img *ngIf="p.imagen" [src]="p.imagen" [alt]="p.nombre" />
+        <div *ngIf="!p.imagen" class="prod-placeholder">{{ getCategoriaIcono(p.categoriaId) }}</div>
+      </div>
+      <div class="prod-body">
+        <span class="badge badge-info" style="font-size:0.7rem">{{ getCategoriaNombre(p.categoriaId) }}</span>
+        <h4>{{ p.nombre }}</h4>
+        <p class="prod-desc">{{ p.descripcion }}</p>
+        <div class="prod-footer">
+          <span class="prod-price">S/ {{ p.precioVenta.toFixed(2) }}</span>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-sm btn-outline" (click)="abrirEditar(p)">✏️</button>
+            <button class="btn btn-sm btn-danger" (click)="eliminar(p)">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE VIEW -->
+  <div class="table-container" *ngIf="!vistaCards">
+    <table>
+      <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Costo</th><th>Stock</th><th>Acciones</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let p of filtrados">
+          <td><strong>{{ p.nombre }}</strong></td>
+          <td>{{ getCategoriaNombre(p.categoriaId) }}</td>
+          <td style="font-weight:700;color:var(--primary)">S/ {{ p.precioVenta.toFixed(2) }}</td>
+          <td>S/ {{ p.costo.toFixed(2) }}</td>
+          <td>{{ p.stockActual }}</td>
+          <td><div style="display:flex;gap:4px"><button class="btn btn-sm btn-outline" (click)="abrirEditar(p)">✏️</button><button class="btn btn-sm btn-danger" (click)="eliminar(p)">🗑️</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" *ngIf="showModal" (click)="showModal=false">
+  <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>{{ editando ? '✏️ Editar' : '➕ Nuevo' }} Producto</h2><button class="close-btn" (click)="showModal=false">✕</button></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Nombre *</label><input type="text" class="form-control" [(ngModel)]="form.nombre" /></div>
+      <div class="form-group"><label>Categoría</label>
+        <select class="form-control" [(ngModel)]="form.categoriaId">
+          <option *ngFor="let c of categorias" [ngValue]="c.id">{{ c.icono }} {{ c.nombre }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Precio de Venta</label><input type="number" class="form-control" [(ngModel)]="form.precioVenta" min="0" step="0.50" /></div>
+      <div class="form-group"><label>Costo</label><input type="number" class="form-control" [(ngModel)]="form.costo" min="0" step="0.50" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Stock Actual</label><input type="number" class="form-control" [(ngModel)]="form.stockActual" min="0" /></div>
+      <div class="form-group"><label>Stock Mínimo</label><input type="number" class="form-control" [(ngModel)]="form.stockMinimo" min="0" /></div>
+    </div>
+    <div class="form-group">
+      <label>Imagen</label>
+      <input type="file" accept="image/*" (change)="onImagenChange($event)" class="form-control" />
+      <div *ngIf="form.imagen" class="img-preview"><img [src]="form.imagen" /><button class="btn btn-sm btn-danger" (click)="form.imagen = ''">Quitar</button></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" (click)="showModal=false">Cancelar</button><button class="btn btn-primary" (click)="guardar()">💾 Guardar</button></div>
+  </div>
+</div>
+
+<!-- CATEGORIAS MODAL -->
+<div class="modal-overlay" *ngIf="showCategoriaModal" (click)="showCategoriaModal=false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>🏷️ Categorías</h2><button class="close-btn" (click)="showCategoriaModal=false">✕</button></div>
+    <div class="cats-list">
+      <div *ngFor="let c of categorias" class="cat-item">
+        <span>{{ c.icono }} {{ c.nombre }}</span>
+        <button class="btn btn-sm btn-danger" (click)="eliminarCategoria(c)">🗑️</button>
+      </div>
+    </div>
+    <hr style="margin: 16px 0; border-color: var(--border);">
+    <h4 style="margin-bottom:12px">Agregar categoría</h4>
+    <div class="grid-3">
+      <div class="form-group"><label>Nombre</label><input type="text" class="form-control" [(ngModel)]="catForm.nombre" /></div>
+      <div class="form-group"><label>Icono</label><input type="text" class="form-control" [(ngModel)]="catForm.icono" /></div>
+      <div class="form-group"><label>Color</label><input type="color" class="form-control" [(ngModel)]="catForm.color" style="height:40px;padding:2px" /></div>
+    </div>
+    <button class="btn btn-primary" (click)="guardarCategoria()">➕ Agregar</button>
+  </div>
+</div>
+<div class="toast-container"><div *ngFor="let t of toasts" class="toast" [ngClass]="'toast-' + t.type">{{ t.message }}</div></div>

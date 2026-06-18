@@ -1,0 +1,138 @@
+<div class="page-container">
+  <div class="flex-between mb-24">
+    <h1 class="page-title" style="margin-bottom:0"><span class="icon">💰</span> Gestión de Caja</h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-success" *ngIf="!cajaAbierta" (click)="showAperturaModal = true">🔓 Abrir Caja</button>
+      <button class="btn btn-primary" *ngIf="cajaAbierta" (click)="showGastoModal = true">💸 Registrar Gasto</button>
+      <button class="btn btn-danger" *ngIf="cajaAbierta" (click)="abrirCierreModal()">🔒 Cerrar Caja</button>
+    </div>
+  </div>
+
+  <div class="tabs mb-16">
+    <button class="tab" [class.active]="vista === 'actual'" (click)="vista = 'actual'">💰 Caja Actual</button>
+    <button class="tab" [class.active]="vista === 'historial'" (click)="vista = 'historial'">📋 Historial</button>
+    <button class="tab" [class.active]="vista === 'ventas'" (click)="vista = 'ventas'">🧾 Ventas del Día</button>
+  </div>
+
+  <!-- CAJA ACTUAL -->
+  <div *ngIf="vista === 'actual'">
+    <div *ngIf="!cajaAbierta" class="empty-state card"><div class="empty-icon">🔒</div><h3>No hay caja abierta</h3><p>Abre la caja para comenzar a registrar movimientos</p></div>
+
+    <div *ngIf="cajaAbierta">
+      <div class="kpi-grid" style="grid-template-columns: repeat(4,1fr);">
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--info-bg);color:var(--info);">🔓</div><div class="kpi-info"><div class="kpi-value">S/ {{ cajaAbierta.montoInicial.toFixed(2) }}</div><div class="kpi-label">Monto Inicial</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--success-bg);color:var(--success);">💵</div><div class="kpi-info"><div class="kpi-value">S/ {{ cajaAbierta.totalIngresos.toFixed(2) }}</div><div class="kpi-label">Ingresos</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--danger-bg);color:var(--danger);">💸</div><div class="kpi-info"><div class="kpi-value">S/ {{ cajaAbierta.totalEgresos.toFixed(2) }}</div><div class="kpi-label">Egresos</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:rgba(230,81,0,0.12);color:var(--primary);">💰</div><div class="kpi-info"><div class="kpi-value">S/ {{ cajaAbierta.montoEsperado.toFixed(2) }}</div><div class="kpi-label">Monto Esperado</div></div></div>
+      </div>
+
+      <div class="table-container">
+        <table><thead><tr><th>Hora</th><th>Tipo</th><th>Monto</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let mov of movimientos">
+              <td>{{ mov.fecha | date:'HH:mm:ss' }}</td>
+              <td>{{ getMovTipoIcon(mov.tipo) }} {{ mov.tipo | titlecase }}</td>
+              <td [style.color]="mov.tipo === 'egreso' ? 'var(--danger)' : 'var(--success)'" style="font-weight:700">
+                {{ mov.tipo === 'egreso' ? '-' : '+' }}S/ {{ mov.monto.toFixed(2) }}
+              </td>
+              <td>{{ mov.descripcion }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div *ngIf="vista === 'historial'">
+    <div class="table-container">
+      <table><thead><tr><th>Apertura</th><th>Cierre</th><th>Inicial</th><th>Ingresos</th><th>Egresos</th><th>Esperado</th><th>Real</th><th>Diferencia</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of historial">
+            <td>{{ c.fechaApertura | date:'dd/MM HH:mm' }}</td>
+            <td>{{ c.fechaCierre ? (c.fechaCierre | date:'dd/MM HH:mm') : '-' }}</td>
+            <td>S/ {{ c.montoInicial.toFixed(2) }}</td>
+            <td style="color:var(--success);font-weight:700">S/ {{ c.totalIngresos.toFixed(2) }}</td>
+            <td style="color:var(--danger);font-weight:700">S/ {{ c.totalEgresos.toFixed(2) }}</td>
+            <td>S/ {{ c.montoEsperado.toFixed(2) }}</td>
+            <td>{{ c.montoReal != null ? 'S/ ' + c.montoReal.toFixed(2) : '-' }}</td>
+            <td [style.color]="(c.diferencia || 0) >= 0 ? 'var(--success)' : 'var(--danger)'" style="font-weight:700">{{ c.diferencia != null ? (c.diferencia >= 0 ? '+' : '') + c.diferencia.toFixed(2) : '-' }}</td>
+            <td><span class="badge" [class.badge-success]="c.estado === 'cerrada'" [class.badge-info]="c.estado === 'abierta'">{{ c.estado | titlecase }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VENTAS DEL DIA -->
+  <div *ngIf="vista === 'ventas'">
+    <div *ngIf="ventasDelDia.length === 0" class="empty-state card">
+      <div class="empty-icon">🧾</div>
+      <h3>No hay ventas hoy</h3>
+    </div>
+    <div class="table-container" *ngIf="ventasDelDia.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Hora</th>
+            <th>Monto</th>
+            <th>Método</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let v of ventasDelDia">
+            <td><strong>{{ v.numeroTicket }}</strong></td>
+            <td>{{ v.fecha | date:'HH:mm:ss' }}</td>
+            <td>S/ {{ v.total.toFixed(2) }}</td>
+            <td>{{ v.metodoPago | titlecase }}</td>
+            <td>
+              <span class="badge" [class.badge-success]="v.estado === 'completada'" [class.badge-warning]="v.estado === 'pendiente'" [class.badge-danger]="v.estado === 'anulada'">
+                {{ v.estado | titlecase }}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-danger" *ngIf="v.estado !== 'anulada'" (click)="anularVenta(v)" title="Anular y restaurar inventario">🚫 Anular</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- APERTURA MODAL -->
+<div class="modal-overlay" *ngIf="showAperturaModal" (click)="showAperturaModal=false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>🔓 Abrir Caja</h2><button class="close-btn" (click)="showAperturaModal=false">✕</button></div>
+    <div class="form-group"><label>Monto Inicial</label><input type="number" class="form-control" [(ngModel)]="montoApertura" min="0" step="10" /></div>
+    <div class="modal-footer"><button class="btn btn-outline" (click)="showAperturaModal=false">Cancelar</button><button class="btn btn-success" (click)="abrirCaja()">🔓 Abrir</button></div>
+  </div>
+</div>
+
+<!-- GASTO MODAL -->
+<div class="modal-overlay" *ngIf="showGastoModal" (click)="showGastoModal=false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>💸 Registrar Gasto</h2><button class="close-btn" (click)="showGastoModal=false">✕</button></div>
+    <div class="form-group"><label>Monto</label><input type="number" class="form-control" [(ngModel)]="gastoMonto" min="0.50" step="0.50" /></div>
+    <div class="form-group"><label>Descripción</label><input type="text" class="form-control" [(ngModel)]="gastoDescripcion" placeholder="Ej: Compra de carbón" /></div>
+    <div class="modal-footer"><button class="btn btn-outline" (click)="showGastoModal=false">Cancelar</button><button class="btn btn-danger" (click)="registrarGasto()">💸 Registrar</button></div>
+  </div>
+</div>
+
+<!-- CIERRE MODAL -->
+<div class="modal-overlay" *ngIf="showCierreModal" (click)="showCierreModal=false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header"><h2>🔒 Cerrar Caja</h2><button class="close-btn" (click)="showCierreModal=false">✕</button></div>
+    <div class="kpi-card mb-16"><div class="kpi-icon" style="background:rgba(230,81,0,0.12);color:var(--primary);">💰</div><div class="kpi-info"><div class="kpi-value">S/ {{ cajaAbierta?.montoEsperado?.toFixed(2) }}</div><div class="kpi-label">Monto Esperado</div></div></div>
+    <div class="form-group"><label>Monto Real Contado</label><input type="number" class="form-control" [(ngModel)]="montoCierre" step="0.50" /></div>
+    <div class="vuelto-display" [style.background]="diferenciaCierre >= 0 ? 'var(--success-bg)' : 'var(--danger-bg)'">
+      <span>Diferencia:</span><strong [style.color]="diferenciaCierre >= 0 ? 'var(--success)' : 'var(--danger)'">{{ diferenciaCierre >= 0 ? '+' : '' }}S/ {{ diferenciaCierre.toFixed(2) }}</strong>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" (click)="showCierreModal=false">Cancelar</button><button class="btn btn-danger" (click)="cerrarCaja()">🔒 Cerrar Caja</button></div>
+  </div>
+</div>
+
+<div class="toast-container"><div *ngFor="let t of toasts" class="toast" [ngClass]="'toast-' + t.type">{{ t.message }}</div></div>
